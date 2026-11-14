@@ -17,6 +17,11 @@
 * Crash (`ValueError: ... is not in the subpath of ...`) when reporting
   `cannot-enumerate-pytest-fixtures` for a file outside the current directory. Its absolute path is
   reported instead.
+* Modules that pytest would never collect (for example a `__main__.py` or a `setup.py`) are no longer
+  imported to collect fixtures, which ran their top-level code: pylint printed a CLI's usage, or ran
+  `setup()`. Fixtures are now only collected for test files, `conftest.py`, and modules that define
+  fixtures or tests, or declare `pytest_plugins`
+  (https://github.com/pylint-dev/pylint-pytest/issues/68).
 
 ### Development details / information
 
