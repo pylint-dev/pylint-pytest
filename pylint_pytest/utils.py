@@ -22,7 +22,9 @@ def _matches_file_pattern(path: Path, pattern: str) -> bool:
     if os.sep not in pattern and "/" not in pattern:
         return fnmatch.fnmatch(path.name, pattern)
     pattern = pattern.replace("/", os.sep)
-    if not Path(pattern).is_absolute():
+    # A rooted pattern such as ``\basket\*.py`` has no drive, so on Windows it is not
+    # ``is_absolute()``. Its ``anchor`` is set on every OS.
+    if not Path(pattern).anchor:
         pattern = f"*{os.sep}{pattern}"
     return fnmatch.fnmatch(str(path), pattern)
 
