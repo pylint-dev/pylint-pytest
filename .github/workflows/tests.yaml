@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   test:
+    # An object in the matrix would otherwise appear whole in the job name
+    name: test (${{ matrix.os }}, ${{ matrix.python.version }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -24,12 +26,13 @@ jobs:
           - ubuntu-latest
           - windows-latest
           - macos-latest
-        python-version:
-          - '3.10'
-          - '3.11'
-          - '3.12'
-          - '3.13'
-          - '3.14'
+        # Each version carries its tox factor, for the "Test with tox" step
+        python:
+          - {version: '3.10', tox-factor: py310}
+          - {version: '3.11', tox-factor: py311}
+          - {version: '3.12', tox-factor: py312}
+          - {version: '3.13', tox-factor: py313}
+          - {version: '3.14', tox-factor: py314}
 
     defaults:
       run:
@@ -50,10 +53,10 @@ jobs:
         if: ${{ matrix.os != 'windows-latest' }}
         run: echo "GITHUB_REPOSITORY_SLUG=${GITHUB_REPOSITORY////_}" >> $GITHUB_ENV
 
-      - name: Set up Python ${{ matrix.python-version }}
+      - name: Set up Python ${{ matrix.python.version }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: ${{ matrix.python.version }}
           cache: pip
           cache-dependency-path: pyproject.toml
 
@@ -66,13 +69,16 @@ jobs:
         env:
           FORCE_COLOR: 1
           PYTEST_CI_ARGS: --cov-report=xml --junitxml=test_artifacts/test_report.xml --color=yes
-        run: tox --skip-missing-interpreters=true
+        # The macOS and Windows images carry other Python versions, and tox runs the envs of
+        # each Python version it finds. The factor limits each job to the envs of its own
+        # version.
+        run: tox run -f ${{ matrix.python.tox-factor }}
 
       - name: Upload coverage data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: coverage-${{ matrix.os }}-py${{ matrix.python-version }}
+          name: coverage-${{ matrix.os }}-py${{ matrix.python.version }}
           include-hidden-files: true
           path: test_artifacts/.coverage
 
@@ -81,7 +87,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: ${{ env.GITHUB_REPOSITORY_SLUG }}_test-artifacts_${{ github.event_name }}_${{ github.event.pull_request.number || github.sha }}_${{ matrix.os
-            }}_py${{ matrix.python-version }}
+            }}_py${{ matrix.python.version }}
           path: test_artifacts/
 
   coverage:
