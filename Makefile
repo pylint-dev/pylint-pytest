@@ -11,9 +11,12 @@ export PYTHONPATH= `pwd`
 	pip install --quiet --upgrade 'pip==26.2.1' 'pip-tools==7.6.1'
 
 # generates a lock file with pinned version of all dependencies to be used by the CI and local devs
+# --allow-unsafe also pins pip and setuptools, which pip-tools requires. The lock file has
+# hashes, so pip refuses to install a requirement that has no pin.
 requirements/dev.txt: .venv requirements/dev.in
 	pip-compile \
 		--quiet --generate-hashes --max-rounds=20 --strip-extras \
+		--allow-unsafe \
 		--no-emit-index-url --no-emit-trusted-host \
 		--resolver=backtracking \
 		--output-file requirements/dev.txt \
@@ -25,6 +28,7 @@ requirements/dev.txt: .venv requirements/dev.in
 upgrade: .venv
 	pip-compile \
 		--quiet --generate-hashes --max-rounds=20 --strip-extras \
+		--allow-unsafe \
 		--no-emit-index-url --no-emit-trusted-host \
 		--upgrade \
 		--resolver=backtracking \
