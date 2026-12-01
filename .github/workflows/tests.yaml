@@ -63,10 +63,15 @@ jobs:
           python -m pip install tox
 
       - name: Test with tox
+        # bash on every OS, for the substitution that turns 3.12 into py312
+        shell: bash
         env:
           FORCE_COLOR: 1
           PYTEST_CI_ARGS: --cov-report=xml --junitxml=test_artifacts/test_report.xml --color=yes
-        run: tox --skip-missing-interpreters=true
+          PYTHON_VERSION: ${{ matrix.python-version }}
+        # The macOS and Windows images carry other Python versions, and tox runs the envs of
+        # each Python version it finds. The factor limits each job to the envs of its own version.
+        run: tox run -f "py${PYTHON_VERSION//./}"
 
       - name: Upload coverage data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
