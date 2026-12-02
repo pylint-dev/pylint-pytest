@@ -1,7 +1,8 @@
+import astroid
 import pytest
 
 import pylint_pytest.checkers.fixture
-from pylint_pytest.checkers.fixture import FixtureChecker
+from pylint_pytest.checkers.fixture import FixtureChecker, _may_hold_pytest_code
 from pylint_pytest.checkers.variables import CustomVariablesChecker
 
 from .base_tester import BasePytestTester
@@ -62,3 +63,38 @@ class TestCollectOnlyPytestModules(BasePytestTester):
         assert len(pytest_main_calls) == 1
         # ``fruit_basket(apple)`` is a fixture using a fixture, not a shadowed name.
         self.verify_messages(0, msg_id="redefined-outer-name")
+
+
+@pytest.mark.parametrize(
+    ("file_name", "code", "expected"),
+    [
+        pytest.param("conftest.py", "", True, id="conftest"),
+        pytest.param("fruits.py", "pytest_plugins = ['basket']", True, id="pytest_plugins"),
+        pytest.param("fruits.py", "class TestApple:\n    pass", True, id="test_class"),
+        pytest.param("fruits.py", "def test_apple():\n    pass", True, id="test_function"),
+        pytest.param(
+            "fruits.py",
+            "class Basket:\n    def test_apple(self):\n        pass",
+            True,
+            id="test_method",
+        ),
+        pytest.param(
+            "fruits.py",
+            "import pytest\n@pytest.fixture\ndef apple():\n    return 'apple'",
+            True,
+            id="fixture",
+        ),
+        pytest.param("fruits.py", "", False, id="empty"),
+        pytest.param("fruits.py", "class Apple:\n    pass", False, id="class"),
+        pytest.param("fruits.py", "def apple():\n    pass", False, id="function"),
+        pytest.param(
+            "fruits.py",
+            "import functools\n@functools.cache\ndef apple():\n    return 'apple'",
+            False,
+            id="other_decorator",
+        ),
+    ],
+)
+def test_may_hold_pytest_code(file_name, code, expected):
+    module = astroid.parse(code, module_name=file_name[:-3], path=file_name)
+    assert _may_hold_pytest_code(module) is expected
