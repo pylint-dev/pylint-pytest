@@ -150,16 +150,17 @@ class FixtureChecker(BasePytestChecker):
                 except Exception:  # pylint: disable=broad-exception-caught
                     # pytest itself can raise instead of returning an exit code, for
                     # example on a plugin it cannot import while loading a ``conftest.py``.
-                    # Report it, instead of crashing pylint.
-                    self.add_message(
-                        "cannot-enumerate-pytest-fixtures",
-                        args=(
-                            node.file,
-                            captured_stdout.getvalue(),
-                            captured_stderr.getvalue() + traceback.format_exc(),
-                        ),
-                        node=node,
-                    )
+                    # Report it like a failing exit code, instead of crashing pylint.
+                    if is_test_module:
+                        self.add_message(
+                            "cannot-enumerate-pytest-fixtures",
+                            args=(
+                                _relative_to_cwd(node.file),
+                                captured_stdout.getvalue(),
+                                captured_stderr.getvalue() + traceback.format_exc(),
+                            ),
+                            node=node,
+                        )
                     return
                 finally:
                     sys.path = sys_path
