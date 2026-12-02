@@ -61,27 +61,37 @@ class TestCannotEnumerateFixtures(BasePytestTester):
             # Assert `stderr` is empty (pytest runs stably, even though fixture collection fails).
             assert not msg.args[2]
 
-    def test_pytest_raises(self, tmp_path):
+    @pytest.mark.parametrize(
+        ("file_name", "msg_count"),
+        [("test_banana.py", 1), ("banana.py", 0)],
+    )
+    def test_pytest_raises(self, tmp_path, monkeypatch, file_name, msg_count):
         """pytest raises instead of returning an exit code: report it, don't crash.
 
-        pytest < 9 raises here, pytest >= 9 returns an exit code. The file is also
-        outside the current directory, which must not crash either.
+        pytest < 9 raises here, pytest >= 9 returns an exit code. Both report only
+        test files. The file is also outside the current directory, which must not
+        crash either.
 
         https://github.com/pylint-dev/pylint-pytest/issues/126
         https://github.com/pylint-dev/pylint-pytest/issues/130
         """
-        conftest = tmp_path / "conftest.py"
-        conftest.write_text('pytest_plugins = ["no_such_banana_plugin"]\n')
-        # Not named ``conftest``: astroid would cache it under that name, and resolve
-        # the ``from conftest import ...`` of the tests that follow to it.
-        module = astroid.parse(conftest.read_text(), module_name="banana_conftest")
-        module.file = str(conftest)
+        # base_tester treats every file as a test file: use the real patterns here.
+        monkeypatch.setattr(
+            "pylint_pytest.checkers.fixture.FILE_NAME_PATTERNS", ("test_*.py", "*_test.py")
+        )
+        (tmp_path / "conftest.py").write_text('pytest_plugins = ["no_such_banana_plugin"]\n')
+        banana = tmp_path / file_name
+        banana.write_text("def test_banana():\n    assert True\n")
+        module = astroid.parse(banana.read_text(), module_name=banana.stem)
+        module.file = str(banana)
 
         self.walk(module)
         self.msgs = self.linter.release_messages()
 
-        self.verify_messages(1)
-        msg = self.msgs[0]
-        assert isinstance(msg.args, Sequence)
-        # The error pytest raised or printed goes in the `stderr` part of the message.
-        assert "no_such_banana_plugin" in msg.args[2]
+        self.verify_messages(msg_count)
+        if msg_count:
+            msg = self.msgs[0]
+            assert isinstance(msg.args, Sequence)
+            assert msg.args[0] == str(banana)
+            # The error pytest raised or printed goes in the `stderr` part of the message.
+            assert "no_such_banana_plugin" in msg.args[2]
