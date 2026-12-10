@@ -236,9 +236,9 @@ executing==2.2.1 \
     --hash=sha256:3632cc370565f6648cc328b32435bd120a1e4ebb20c77e3fdde9a13cd1e533c4 \
     --hash=sha256:760643d3452b4d777d295bb167ccc74c64a81df23fb5e08eff250c425a4b2017
     # via stack-data
-filelock==4.3.2 \
-    --hash=sha256:02a8801bc6b2a80921bf3d7895c63084d53bae2a3c86783adce5ae2b89a1825b \
-    --hash=sha256:4f0a21c70447782453c06bb20a9863ee385ead1abaef22049af79289496851b3
+filelock==4.1.0 \
+    --hash=sha256:2ce9818e3e2d8f284c1a964414447ef148d42a5fd5e2a477a7118e574b293ec1 \
+    --hash=sha256:ad7f724afef953e731b1cc39bcd3a09166d72ed7fcdf29e6e88b1c3235c6715d
     # via
     #   python-discovery
     #   tox
@@ -571,9 +571,9 @@ pygments==2.21.0 \
     # via
     #   ipython
     #   pytest
-pylint==4.1.4 \
-    --hash=sha256:4c9176dc6c9f1b98b742195f01899b290369d5a27b4b41d1014c17f2f96b26f1 \
-    --hash=sha256:b39fcc762ec4a7fe385d01b8e170fd996847297cdc0e3850bdda1435c74cfd95
+pylint==4.1.5 \
+    --hash=sha256:37de19e5e6c853c832ca6e7a619cecf4ba595fd4e27a4bbc576e8f29a09dcd8d \
+    --hash=sha256:e6f1b42eefe7ac926ea0eb50f9528466610e6d77144a3e32357b992aa1adc6d5
     # via -r requirements/dev.in
 pyproject-api==1.11.2 \
     --hash=sha256:69040bb421a3d502217bf9d5f92a94e65e1db3fe25b641d6064b2b5b9880428b \
@@ -793,9 +793,9 @@ traitlets==5.16.1 \
     # via
     #   ipython
     #   matplotlib-inline
-types-networkx==3.6.1.20261122 \
-    --hash=sha256:776129af8e3eddf6818030e3be1b40cc3006bd15d706650cec2d12c4ae046414 \
-    --hash=sha256:fe704fa9d4b05c197b7138216de0c8db843660de608d5b5deaca95b4d7fa4066
+types-networkx==3.6.1.20261126 \
+    --hash=sha256:922d6673a50bba741cb484f727999b02450cbd97be5f11d38b518fd620a98bc7 \
+    --hash=sha256:9ae31365169682bed2dd2c66debb15d94279c70fee030d773a15c94eb28ed165
     # via -r requirements/dev.in
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 \
