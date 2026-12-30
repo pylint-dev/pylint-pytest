@@ -13,6 +13,12 @@
   plugin, because `dill` 0.4.1 reads an attribute that Python 3.15 removed.
 * Python 3.16 is tested in development version. A failure there does not block a release.
 
+### Fixed
+
+* Suppress false positives for `redefined-outer-name`, `unused-argument` and `unused-import`
+  on pytest fixtures even when all of the plugin's own messages are disabled
+  (https://github.com/pylint-dev/pylint-pytest/issues/70).
+
 ## [2.0.0] - 2026-12-31
 
 This is the first stable release of the 2.x series. It follows the two pre-releases
