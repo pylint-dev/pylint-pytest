@@ -51,7 +51,8 @@ class TestCannotEnumerateFixtures(BasePytestTester):
             # `import_corrupted_module.py` is the only file pytest was asked to collect, so it
             # is the only one reported, even though it imports `no_such_package.py`.
             filename_arg = msg.args[0]
-            assert len(re.findall(r"\.py", filename_arg)) == 1
+            assert re.findall(r"\.py", filename_arg) == [".py"]
+            assert "import_corrupted_module.py" in filename_arg
 
             # Asserts that paths are relative (usually to the root of the repository).
             assert not [x for x in filename_arg.split(" ") if x[0] == "/"]
@@ -75,10 +76,6 @@ class TestCannotEnumerateFixtures(BasePytestTester):
         https://github.com/pylint-dev/pylint-pytest/issues/126
         https://github.com/pylint-dev/pylint-pytest/issues/130
         """
-        # base_tester treats every file as a test file: use the real patterns here.
-        monkeypatch.setattr(
-            "pylint_pytest.checkers.fixture.FILE_NAME_PATTERNS", ("test_*.py", "*_test.py")
-        )
         (tmp_path / "conftest.py").write_text('pytest_plugins = ["no_such_banana_plugin"]\n')
         banana = tmp_path / file_name
         banana.write_text("def test_banana():\n    assert True\n")

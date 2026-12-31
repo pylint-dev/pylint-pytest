@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.1.0] - Unreleased
+
+### Added
+
+* The `python_files`, `python_classes` and `python_functions` options of pytest are now read from
+  its configuration, instead of assuming `test_*.py` / `*_test.py`, `Test` and `test_`.
+  A file matching a custom `python_files` is now a test module, and a function matching
+  a custom `python_functions` can now use fixtures. Following pytest, a function starting with `test`
+  (not only `test_`) can now use fixtures by default.
+
+### Fixed
+
+* The files reported by `cannot-enumerate-pytest-fixtures` are now right when the rootdir of pytest is
+  not the working directory.
+
 ## [2.0.0] - 2026-12-31
 
 This is the first stable release of the 2.x series. It follows the two pre-releases
