@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Removed
+
+* Support for Python 3.10, which reached its end of life in October 2026.
+  Python 3.11 or newer is now required.
+
+### Added
+
+* Support for Python 3.15. `pylint -j` does not work on Python 3.15 yet, with or without this
+  plugin, because `dill` 0.4.1 reads an attribute that Python 3.15 removed.
+* Python 3.16 is tested in development version. A failure there does not block a release.
+
 ## [2.0.0] - 2026-12-31
 
 This is the first stable release of the 2.x series. It follows the two pre-releases
