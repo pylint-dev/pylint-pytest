@@ -25,6 +25,13 @@ FILE_NAME_PATTERNS: tuple[str, ...] = ("test_*.py", "*_test.py")
 ARGUMENT_ARE_KEYWORD_ONLY = (
     "https://docs.pytest.org/en/stable/deprecations.html#pytest-fixture-arguments-are-keyword-only"
 )
+PYTEST_ARGS = (
+    "--collect-only",
+    "--quiet",
+    "-p",
+    "no:unraisableexception",
+    "--pythonwarnings=ignore:Module already imported:pytest.PytestWarning",
+)
 
 
 def _relative_to_cwd(path: str) -> str:
@@ -136,6 +143,28 @@ class FixtureChecker(BasePytestChecker):
         FixtureChecker._invoked_with_func_args = set()
         FixtureChecker._invoked_with_usefixtures = set()
 
+    @staticmethod
+    def _run_pytest(args, plugin):
+        """Run pytest in-process, keeping its output and its changes to ``sys.path`` out.
+
+        The exit code is ``None`` when pytest raises instead of returning one, for
+        example on a plugin it cannot import while loading a ``conftest.py``. The
+        traceback is then added to the captured stderr.
+        """
+        stdout, stderr = sys.stdout, sys.stderr
+        sys_path = sys.path.copy()
+        with io.StringIO() as captured_stdout, io.StringIO() as captured_stderr:
+            sys.stdout, sys.stderr = captured_stdout, captured_stderr
+            error = ""
+            try:
+                ret = pytest.main(args, plugins=[plugin])
+            except Exception:  # pylint: disable=broad-exception-caught
+                ret, error = None, traceback.format_exc()
+            finally:
+                sys.stdout, sys.stderr = stdout, stderr
+                sys.path = sys_path
+            return ret, captured_stdout.getvalue(), captured_stderr.getvalue() + error
+
     def visit_module(self, node):
         """
         - only run once per module
@@ -153,79 +182,35 @@ class FixtureChecker(BasePytestChecker):
             # code that pytest itself would never collect.
             return
 
-        stdout, stderr = sys.stdout, sys.stderr
-        try:
-            with io.StringIO() as captured_stdout, io.StringIO() as captured_stderr:
-                # suppress any future output from pytest
-                sys.stderr = captured_stderr
-                sys.stdout = captured_stdout
+        # run pytest session with customized plugin to collect fixtures
+        fixture_collector = FixtureCollector()
+        ret, stdout, stderr = self._run_pytest(
+            [node.file, "--fixtures", *PYTEST_ARGS], fixture_collector
+        )
+        if ret is None:
+            # pytest raised: report it like a failing exit code, instead of crashing pylint.
+            if is_test_module:
+                self.add_message(
+                    "cannot-enumerate-pytest-fixtures",
+                    args=(_relative_to_cwd(node.file), stdout, stderr),
+                    node=node,
+                )
+            return
+        FixtureChecker._pytest_fixtures = fixture_collector.fixtures
 
-                # run pytest session with customized plugin to collect fixtures
-                fixture_collector = FixtureCollector()
+        legitimate_failure_paths = {
+            collection_report.nodeid
+            for collection_report in fixture_collector.errors
+            if _is_test_file(collection_report.nodeid)
+        }
+        if (ret != pytest.ExitCode.OK or legitimate_failure_paths) and is_test_module:
+            files_to_report = {_relative_to_cwd(x) for x in legitimate_failure_paths | {node.file}}
 
-                # save and restore sys.path to prevent pytest.main from altering it
-                sys_path = sys.path.copy()
-                try:
-                    ret = pytest.main(
-                        [
-                            node.file,
-                            "--fixtures",
-                            "--collect-only",
-                            "--quiet",
-                            "-p",
-                            "no:unraisableexception",
-                            "--pythonwarnings=ignore:Module already imported:pytest.PytestWarning",
-                        ],
-                        plugins=[fixture_collector],
-                    )
-                except Exception:  # pylint: disable=broad-exception-caught
-                    # pytest itself can raise instead of returning an exit code, for
-                    # example on a plugin it cannot import while loading a ``conftest.py``.
-                    # Report it like a failing exit code, instead of crashing pylint.
-                    if is_test_module:
-                        self.add_message(
-                            "cannot-enumerate-pytest-fixtures",
-                            args=(
-                                _relative_to_cwd(node.file),
-                                captured_stdout.getvalue(),
-                                captured_stderr.getvalue() + traceback.format_exc(),
-                            ),
-                            node=node,
-                        )
-                    return
-                finally:
-                    sys.path = sys_path
-
-                FixtureChecker._pytest_fixtures = fixture_collector.fixtures
-
-                legitimate_failure_paths = {
-                    collection_report.nodeid
-                    for collection_report in fixture_collector.errors
-                    if any(
-                        fnmatch.fnmatch(
-                            Path(collection_report.nodeid).name,
-                            pattern,
-                        )
-                        for pattern in FILE_NAME_PATTERNS
-                    )
-                }
-                if (ret != pytest.ExitCode.OK or legitimate_failure_paths) and is_test_module:
-                    files_to_report = {
-                        _relative_to_cwd(x) for x in legitimate_failure_paths | {node.file}
-                    }
-
-                    self.add_message(
-                        "cannot-enumerate-pytest-fixtures",
-                        args=(
-                            " ".join(files_to_report),
-                            captured_stdout.getvalue(),
-                            captured_stderr.getvalue(),
-                        ),
-                        node=node,
-                    )
-        finally:
-            # restore output devices
-            sys.stdout, sys.stderr = stdout, stderr
+            self.add_message(
+                "cannot-enumerate-pytest-fixtures",
+                args=(" ".join(files_to_report), stdout, stderr),
+                node=node,
+            )
 
     def visit_decorators(self, node):
         """
