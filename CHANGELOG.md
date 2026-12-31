@@ -1,6 +1,17 @@
 # Changelog
 
-## [Unreleased]
+## [2.0.0] - 2026-12-31
+
+This is the first stable release of the 2.x series. It follows the two pre-releases
+2.0.0a0 and 2.0.0a1, and contains everything listed in their sections below.
+
+If you upgrade from 1.x, here is what changes for you:
+
+* Python 3.10 or newer is required. Python 3.6 to 3.9 are no longer supported.
+* Python 3.12, 3.13 and 3.14 are supported.
+* pylint 4 and pytest 9 are supported.
+* Files that pytest would never collect are no longer imported while linting.
+* All the fixes of 1.1.9.post1 are included.
 
 ### Fixed
 
@@ -35,7 +46,6 @@
 * Replaced `black` and `pyupgrade` with `ruff`, enabled more `ruff` rule families,
   and formatted `pyproject.toml` with `pyproject-fmt` (#40).
 * Removed the placeholder `setup.py`, and switched to a SPDX license expression.
-
 
 ## [2.0.0a1] - 2026-01-07
 
