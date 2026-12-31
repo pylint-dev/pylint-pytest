@@ -187,6 +187,13 @@ check_untyped_defs = true
 ini_options.addopts = "--verbose --cov-config=pyproject.toml --cov-report=html"
 
 [tool.coverage]
+# pytest creates each tmp_path under a pytest-of-<user> directory. If a test makes pytest
+# import a file from there, such as a conftest.py, coverage records that file. The
+# "Combine and upload coverage" job runs on another machine, so it cannot find the file and
+# fails with "No source for code".
+run.omit = [
+  "*/pytest-of-*/*",
+]
 run.branch = true
 run.data_file = "test_artifacts/.coverage"
 # Record paths relative to the checkout, so data from Linux, macOS and Windows
