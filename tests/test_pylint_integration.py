@@ -10,11 +10,10 @@ Notes:
 import re
 import subprocess
 
-from pylint_pytest.utils import PYLINT_VERSION_MAJOR
-
-# astroid 2.x (pylint 2.x) sometimes prints this when a generator is garbage collected.
-# It is harmless, unrelated to pylint_pytest, and will not be fixed upstream anymore.
-ASTROID_2_GENERATOR_NOISE = re.compile(
+# astroid sometimes prints this when a generator is garbage collected. The cause is not in
+# pylint_pytest, and pylint 2, 3, and 4 can all print it:
+# https://github.com/pylint-dev/pylint/issues/11860
+ASTROID_GENERATOR_NOISE = re.compile(
     rb"Exception ignored in: <generator object \w+ at 0x[0-9a-fA-F]+>\r?\n"
     rb"Traceback \(most recent call last\):\r?\n"
     rb"(?:  .*\r?\n)*"
@@ -23,9 +22,7 @@ ASTROID_2_GENERATOR_NOISE = re.compile(
 
 
 def _errors(stderr: bytes) -> bytes:
-    if PYLINT_VERSION_MAJOR == 2:
-        return ASTROID_2_GENERATOR_NOISE.sub(b"", stderr)
-    return stderr
+    return ASTROID_GENERATOR_NOISE.sub(b"", stderr)
 
 
 def test_simple_process():
