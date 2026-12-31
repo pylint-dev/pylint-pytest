@@ -9,6 +9,9 @@ Notes:
 
 import re
 import subprocess
+import sys
+
+import pytest
 
 # astroid sometimes prints this when a generator is garbage collected. The cause is not in
 # pylint_pytest, and pylint 2, 3, and 4 can all print it:
@@ -35,6 +38,13 @@ def test_simple_process():
     assert not _errors(result.stderr)
 
 
+@pytest.mark.xfail(
+    sys.version_info >= (3, 15),
+    # pylint -j crashes on python 3.15 without the plugin too, dill 0.4.1 reads co_lnotab,
+    # which python 3.15 removed: https://github.com/pylint-dev/pylint/issues/11528
+    reason="dill has not released its fix for python 3.15 yet, pylint -j needs it",
+    strict=False,
+)
 def test_multi_process():
     result = subprocess.run(
         ["pylint", "--load-plugins", "pylint_pytest", "-j", "2", "tests"],
