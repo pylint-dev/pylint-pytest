@@ -3,6 +3,10 @@ pylint>=4
 # to handle dependencies
 pip-tools
 wheel
+# Only needed by tox and virtualenv. The floor stops a resolve on python 3.10
+# from going back to 4.1.0, the last release for 3.10, which has known
+# vulnerabilities. This file is compiled and installed with python 3.11.
+filelock>=4.3.0
 
 # to run linters and formatters at commit time and CI
 ruff
