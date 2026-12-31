@@ -19,6 +19,11 @@ jobs:
     environment:
       name: PyPI
       url: https://pypi.org/project/pylint-pytest/
+    permissions:
+      contents: read
+      # Lets PyPI check that the upload comes from this workflow, so that no
+      # API token has to be stored in the repository.
+      id-token: write
     steps:
       - name: Check out code from Github
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,15 +39,12 @@ jobs:
         run: |
           # Remove dist, build, and pylint.egg-info
           # when building locally for testing!
-          python -m pip install twine build
+          python -m pip install build
       - name: Build distributions
         run: |
           python -m build
       - name: Upload to PyPI
         if: github.event_name == 'release' && startsWith(github.ref, 'refs/tags')
-        env:
-          TWINE_REPOSITORY: pypi
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-        run: |
-          twine upload --verbose dist/*
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          verbose: true
