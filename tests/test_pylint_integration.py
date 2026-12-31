@@ -40,9 +40,9 @@ def test_simple_process():
 
 @pytest.mark.xfail(
     sys.version_info >= (3, 15),
-    # Fixed in dill but not released yet, dill 0.4.1 still reads co_lnotab, removed in 3.15.
-    # pylint 4.2.1 crashes without the plugin too.
-    reason="pylint -j crashes on python 3.15: https://github.com/pylint-dev/pylint/issues/11528",
+    # pylint -j crashes on python 3.15 without the plugin too, dill 0.4.1 reads co_lnotab,
+    # which python 3.15 removed: https://github.com/pylint-dev/pylint/issues/11528
+    reason="dill has not released its fix for python 3.15 yet, pylint -j needs it",
     strict=False,
 )
 def test_multi_process():
