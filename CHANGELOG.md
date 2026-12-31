@@ -22,6 +22,9 @@
   `setup()`. Fixtures are now only collected for test files, `conftest.py`, and modules that define
   fixtures or tests, or declare `pytest_plugins`
   (https://github.com/pylint-dev/pylint-pytest/issues/68).
+* A module that pytest fails to collect is no longer reported again as
+  `cannot-enumerate-pytest-fixtures` on every file linted after it. This was already fixed in
+  1.1.9.post1 (https://github.com/pylint-dev/pylint-pytest/issues/68).
 
 ### Development details / information
 

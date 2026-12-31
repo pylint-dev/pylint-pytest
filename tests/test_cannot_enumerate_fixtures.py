@@ -48,10 +48,10 @@ class TestCannotEnumerateFixtures(BasePytestTester):
             assert isinstance(msg.args, Sequence)
             assert len(msg.args) == 3
 
-            # ... somehow, since `import_corrupted_module.py` imports `no_such_package.py`
-            # both of their names are returned in the message.
+            # `import_corrupted_module.py` is the only file pytest was asked to collect, so it
+            # is the only one reported, even though it imports `no_such_package.py`.
             filename_arg = msg.args[0]
-            assert len(re.findall(r"\.py", filename_arg)) == 2
+            assert len(re.findall(r"\.py", filename_arg)) == 1
 
             # Asserts that paths are relative (usually to the root of the repository).
             assert not [x for x in filename_arg.split(" ") if x[0] == "/"]
@@ -95,3 +95,31 @@ class TestCannotEnumerateFixtures(BasePytestTester):
             assert msg.args[0] == str(banana)
             # The error pytest raised or printed goes in the `stderr` part of the message.
             assert "no_such_banana_plugin" in msg.args[2]
+
+    def test_collection_error_does_not_leak_into_next_module(self, tmp_path):
+        """A module that fails to collect must not be reported on the next module.
+
+        ``FixtureCollector.errors`` was a mutable class attribute shared by every
+        instance, so one collection failure was reported again on every module
+        linted afterwards in the same process.
+
+        https://github.com/pylint-dev/pylint-pytest/issues/68
+        """
+        self.enable_plugin = True
+        banana = tmp_path / "test_banana.py"
+        banana.write_text("import no_such_banana\n")
+        module = astroid.parse(banana.read_text(), module_name=banana.stem)
+        module.file = str(banana)
+
+        self.walk(module)
+        self.msgs = self.linter.release_messages()
+        self.verify_messages(1)
+
+        apple = tmp_path / "test_apple.py"
+        apple.write_text("def test_apple():\n    assert True\n")
+        module = astroid.parse(apple.read_text(), module_name=apple.stem)
+        module.file = str(apple)
+
+        self.walk(module)
+        self.msgs = self.linter.release_messages()
+        self.verify_messages(0)

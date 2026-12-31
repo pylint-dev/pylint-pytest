@@ -65,9 +65,10 @@ def _may_hold_pytest_code(module: nodes.Module) -> bool:
 
 
 class FixtureCollector:
-    # Same as ``_pytest.fixtures.FixtureManager._arg2fixturedefs`` (pytest < 9.2).
-    fixtures: FixtureDict = {}
-    errors: set[pytest.CollectReport] = set()
+    def __init__(self) -> None:
+        # Same as ``_pytest.fixtures.FixtureManager._arg2fixturedefs`` (pytest < 9.2).
+        self.fixtures: FixtureDict = {}
+        self.errors: set[pytest.CollectReport] = set()
 
     def pytest_sessionfinish(self, session):
         # pylint: disable=protected-access
