@@ -85,6 +85,8 @@ def test_fixture_arguments_without_plugin_messages(warning):
 
 
 def test_fixture_imports_without_plugin_messages(tmp_path):
+    # Stop pytest 8 at tmp_path when the checkout is on another Windows drive.
+    (tmp_path / "pytest.ini").touch()
     pkg = tmp_path / "pkg"
     pkg.mkdir()
     (pkg / "__init__.py").write_text("", encoding="utf-8")
@@ -151,6 +153,8 @@ def test_no_import_of_non_pytest_module_without_plugin_messages(tmp_path, monkey
 
 @pytest.mark.parametrize(("action", "expected"), [("enable", []), ("disable", ["I0021", "I0021"])])
 def test_disabled_fixture_messages(tmp_path, action, expected):
+    # Collection should fail on missing_dependency, not on an unrelated parent directory.
+    (tmp_path / "pytest.ini").touch()
     module = tmp_path / "test_broken.py"
     module.write_text(
         f"# pylint: {action}=W6401,F6401\n"
