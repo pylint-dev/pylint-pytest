@@ -106,6 +106,8 @@ class TestCannotEnumerateFixtures(BasePytestTester):
         https://github.com/pylint-dev/pylint-pytest/issues/68
         """
         self.enable_plugin = True
+        # Stop pytest 8 at tmp_path when the checkout is on another Windows drive.
+        (tmp_path / "pytest.ini").touch()
         banana = tmp_path / "test_banana.py"
         banana.write_text("import no_such_banana\n")
         module = astroid.parse(banana.read_text(), module_name=banana.stem)

@@ -138,10 +138,13 @@ class FixtureChecker(BasePytestChecker):
 
     def close(self):
         """restore & reset class attr for testing"""
-        # reset fixture info storage
-        FixtureChecker._pytest_fixtures = {}
-        FixtureChecker._invoked_with_func_args = set()
-        FixtureChecker._invoked_with_usefixtures = set()
+        self.reset_fixtures()
+
+    @classmethod
+    def reset_fixtures(cls):
+        cls._pytest_fixtures = {}
+        cls._invoked_with_func_args = set()
+        cls._invoked_with_usefixtures = set()
 
     @staticmethod
     def _run_pytest(args, plugin):
@@ -166,15 +169,15 @@ class FixtureChecker(BasePytestChecker):
             return ret, captured_stdout.getvalue(), captured_stderr.getvalue() + error
 
     def visit_module(self, node):
+        self.reset_fixtures()
+        self.collect_module_fixtures(node, self.add_message)
+
+    @classmethod
+    def collect_module_fixtures(cls, node, add_message=None):
         """
         - only run once per module
         - invoke pytest session to collect available fixtures
-        - create containers for the module to store args and fixtures
         """
-        FixtureChecker._pytest_fixtures = {}
-        FixtureChecker._invoked_with_func_args = set()
-        FixtureChecker._invoked_with_usefixtures = set()
-
         is_test_module = _is_test_file(node.file)
         if not is_test_module and not _may_hold_pytest_code(node):
             # Collecting fixtures imports the module, which runs its top-level
@@ -184,19 +187,21 @@ class FixtureChecker(BasePytestChecker):
 
         # run pytest session with customized plugin to collect fixtures
         fixture_collector = FixtureCollector()
-        ret, stdout, stderr = self._run_pytest(
+        ret, stdout, stderr = cls._run_pytest(
             [node.file, "--fixtures", *PYTEST_ARGS], fixture_collector
         )
         if ret is None:
             # pytest raised: report it like a failing exit code, instead of crashing pylint.
-            if is_test_module:
-                self.add_message(
+            if is_test_module and add_message is not None:
+                add_message(
                     "cannot-enumerate-pytest-fixtures",
                     args=(_relative_to_cwd(node.file), stdout, stderr),
                     node=node,
                 )
             return
-        FixtureChecker._pytest_fixtures = fixture_collector.fixtures
+        cls._pytest_fixtures = fixture_collector.fixtures
+        if add_message is None:
+            return
 
         legitimate_failure_paths = {
             collection_report.nodeid
@@ -206,7 +211,7 @@ class FixtureChecker(BasePytestChecker):
         if (ret != pytest.ExitCode.OK or legitimate_failure_paths) and is_test_module:
             files_to_report = {_relative_to_cwd(x) for x in legitimate_failure_paths | {node.file}}
 
-            self.add_message(
+            add_message(
                 "cannot-enumerate-pytest-fixtures",
                 args=(" ".join(files_to_report), stdout, stderr),
                 node=node,
@@ -253,6 +258,10 @@ class FixtureChecker(BasePytestChecker):
             self.add_message("useless-pytest-mark-decorator", node=node)
 
     def visit_functiondef(self, node):
+        self.collect_function_fixtures(node, self.add_message)
+
+    @classmethod
+    def collect_function_fixtures(cls, node, add_message=None):
         """
         - save invoked fixtures for later use
         - save used function arguments for later use
@@ -264,11 +273,13 @@ class FixtureChecker(BasePytestChecker):
                     if _is_pytest_mark_usefixtures(decorator):
                         # save all visited fixtures
                         for arg in decorator.args:
-                            self._invoked_with_usefixtures.add(arg.value)
-                    if int(pytest.__version__.split(".")[0]) >= 3 and _is_pytest_fixture(
-                        decorator, fixture=False
+                            cls._invoked_with_usefixtures.add(arg.value)
+                    if (
+                        add_message is not None
+                        and int(pytest.__version__.split(".")[0]) >= 3
+                        and _is_pytest_fixture(decorator, fixture=False)
                     ):
                         # raise deprecated warning for @pytest.yield_fixture
-                        self.add_message("deprecated-pytest-yield-fixture", node=node)
+                        add_message("deprecated-pytest-yield-fixture", node=node)
             for arg in node.args.args:
-                self._invoked_with_func_args.add(arg.name)
+                cls._invoked_with_func_args.add(arg.name)
